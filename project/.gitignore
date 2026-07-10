@@ -1,0 +1,19 @@
+# Secrets and session
+.env
+session/*.session
+session/*.session-journal
+
+# Logs
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Editor
+.vscode/
+.idea/
