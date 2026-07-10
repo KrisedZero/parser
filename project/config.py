@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import List
 
 from dotenv import load_dotenv
 
 from logger import logger
+
+MESSAGE_FILE = Path(__file__).resolve().parent / "message.txt"
 
 DEFAULT_CHAT_DELAY_MIN = 45
 DEFAULT_CHAT_DELAY_MAX = 75
@@ -67,6 +70,17 @@ class Settings:
         )
 
 
+def _load_message_text() -> str:
+    """Load the posted message.
+
+    Prefers ``message.txt`` (supports multi-line text with preserved
+    formatting). Falls back to the ``MESSAGE_TEXT`` environment variable.
+    """
+    if MESSAGE_FILE.exists():
+        return MESSAGE_FILE.read_text(encoding="utf-8").strip()
+    return os.getenv("MESSAGE_TEXT", "").strip()
+
+
 def load_settings() -> Settings:
     """Load, validate and return application settings.
 
@@ -79,7 +93,7 @@ def load_settings() -> Settings:
     api_hash = os.getenv("API_HASH")
     session_name = os.getenv("SESSION_NAME") or DEFAULT_SESSION_NAME
     target_chats_raw = os.getenv("TARGET_CHATS", "")
-    message_text = os.getenv("MESSAGE_TEXT", "")
+    message_text = _load_message_text()
 
     chat_delay_min = int(os.getenv("CHAT_DELAY_MIN", str(DEFAULT_CHAT_DELAY_MIN)))
     chat_delay_max = int(os.getenv("CHAT_DELAY_MAX", str(DEFAULT_CHAT_DELAY_MAX)))
@@ -110,7 +124,13 @@ def load_settings() -> Settings:
             "TARGET_CHATS is required (comma or newline separated chat identifiers)."
         )
     if not message_text:
-        errors.append("MESSAGE_TEXT is required (the message to post).")
+        errors.append("MESSAGE_TEXT is required (set it in message.txt or MESSAGE_TEXT).")
+    if len(target_chats) == 1:
+        logger.warning(
+            "Only 1 chat configured. The between-chat delay will not apply; "
+            "the bot waits only the cycle delay after that chat. Add more chats "
+            "to TARGET_CHATS (comma separated, on a single line)."
+        )
 
     if chat_delay_max < chat_delay_min:
         errors.append("CHAT_DELAY_MAX must be >= CHAT_DELAY_MIN.")
